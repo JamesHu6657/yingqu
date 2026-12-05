@@ -260,8 +260,7 @@ export function VideoDownloader() {
                   type="submit"
                   size="lg"
                   className="h-13 sm:min-w-[136px] sm:px-6"
-                  disabled={loading}
-                  data-ready={canSubmit ? "true" : "false"}
+                  disabled={!canSubmit}
                 >
                   {loading ? <Loader2 className="animate-spin" /> : <Download />}
                   {loading ? "解析中…" : "解析"}
@@ -272,7 +271,7 @@ export function VideoDownloader() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-muted-foreground">
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary-border bg-primary-soft px-3 py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:bg-primary hover:text-primary-foreground"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary-border bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary-soft-foreground transition-colors duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10 sm:px-3 sm:py-1.5"
                 onClick={() => {
                   setUrl(EXAMPLE_URL);
                   void resolve(EXAMPLE_URL);
@@ -286,7 +285,7 @@ export function VideoDownloader() {
             {error ? (
               <div
                 role="alert"
-                className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger-foreground"
+                className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger-foreground [overflow-wrap:anywhere]"
               >
                 {error}
               </div>
@@ -341,7 +340,7 @@ export function VideoDownloader() {
                 <li key={item.id}>
                   <button
                     type="button"
-                    className="group flex w-full items-center gap-3.5 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-secondary sm:px-6"
+                    className="group flex w-full items-center gap-3.5 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-6"
                     onClick={() => {
                       setUrl(item.url);
                       void resolve(item.url);
@@ -392,11 +391,11 @@ export function VideoDownloader() {
 
 function ResultSkeleton() {
   return (
-    <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-xs lg:grid-cols-12">
-      <div className="bg-secondary p-4 lg:col-span-7">
+    <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xs lg:grid-cols-12">
+      <div className="min-w-0 bg-secondary p-4 lg:col-span-7">
         <Skeleton className="aspect-video w-full rounded-xl bg-accent" />
       </div>
-      <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-5">
+      <div className="flex min-w-0 flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-5">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <Skeleton className="size-10 rounded-full" />
@@ -461,8 +460,8 @@ function ResultCard({
       : previewSrc;
 
   return (
-    <article className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-xs lg:grid-cols-12">
-      <div className="flex items-center justify-center bg-media p-3 sm:p-4 lg:col-span-7">
+    <article className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xs lg:grid-cols-12">
+      <div className="flex min-w-0 items-center justify-center bg-media p-3 sm:p-4 lg:col-span-7">
         {mediaMode === "poster" ? (
           video.thumbnailUrl ? (
             <img
@@ -479,7 +478,7 @@ function ResultCard({
         ) : (
           <video
             key={playbackSrc}
-            className="aspect-video w-full rounded-xl bg-media object-contain"
+            className="aspect-video w-full rounded-xl bg-media object-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             src={playbackSrc}
             poster={video.thumbnailUrl ?? undefined}
             controls
@@ -492,7 +491,7 @@ function ResultCard({
         )}
       </div>
 
-      <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-5">
+      <div className="flex min-w-0 flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-5">
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-3">
             {tweet.author.avatarUrl ? (
@@ -515,7 +514,7 @@ function ResultCard({
               href={tweet.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-card text-secondary-ink transition-colors hover:bg-secondary hover:text-foreground"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-input bg-card text-secondary-ink transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               aria-label="打开原帖"
               title="打开原帖"
             >
@@ -524,7 +523,7 @@ function ResultCard({
           </div>
 
           {tweet.text ? (
-            <p className="text-pretty text-sm leading-relaxed text-foreground">{tweet.text}</p>
+            <p className="text-pretty text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">{tweet.text}</p>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-secondary-ink">
@@ -572,12 +571,13 @@ function ResultCard({
                 <button
                   key={item.url}
                   type="button"
+                  aria-pressed={i === qualityIndex}
                   onClick={() => onPickQuality(i)}
                   className={cn(
-                    "rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150",
+                    "rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     i === qualityIndex
                       ? "border-ink-action bg-ink-action text-primary-foreground"
-                      : "border-border bg-input-surface text-foreground hover:border-input hover:bg-secondary",
+                      : "border-input bg-input-surface text-foreground hover:border-secondary-ink hover:bg-secondary",
                   )}
                 >
                   <span className="block font-semibold">{item.quality}</span>

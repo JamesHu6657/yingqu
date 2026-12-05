@@ -22,6 +22,7 @@
   --color-primary-active: #962815;
   --color-primary-foreground: #ffffff;
   --color-primary-soft: #fbece8;
+  --color-primary-soft-foreground: #af311b;
   --color-primary-border: #f0b9ae;
 
   /* Deep ink active surface */
@@ -30,7 +31,7 @@
 
   /* Borders */
   --color-border: #ddd9ce;
-  --color-input: #c4bfa8;
+  --color-input: #8a8576;
   --color-ring: #c93b22;
 
   /* Semantic opaque status tokens */
