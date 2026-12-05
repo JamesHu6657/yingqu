@@ -1,35 +1,75 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #09090b;
-  --color-foreground: #f4f1ea;
-  --color-card: #121214;
-  --color-card-foreground: #f4f1ea;
-  --color-primary: #ece7dc;
-  --color-primary-foreground: #0c0c0d;
-  --color-secondary: #1a1a1e;
-  --color-secondary-foreground: #f4f1ea;
-  --color-muted: #1a1a1e;
-  --color-muted-foreground: #9a9790;
-  --color-accent: #1c1c20;
-  --color-accent-foreground: #f4f1ea;
-  --color-destructive: #c45c5c;
-  --color-border: rgb(244 241 234 / 0.1);
-  --color-input: rgb(244 241 234 / 0.14);
-  --color-ring: #ece7dc;
-  --font-sans: "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Noto Serif SC", "Noto Serif", ui-serif, Georgia, serif;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  /* Base opaque surfaces */
+  --color-background: #f4f2ec;
+  --color-foreground: #161614;
+  --color-card: #ffffff;
+  --color-card-foreground: #161614;
+  --color-secondary: #ece9e0;
+  --color-secondary-foreground: #161614;
+  --color-muted: #ece9e0;
+  --color-muted-foreground: #6b6860;
+  --color-secondary-ink: #52504a;
+  --color-accent: #e4e0d5;
+  --color-accent-foreground: #161614;
+  --color-input-surface: #f8f7f3;
+  --color-media: #121210;
+
+  /* Brand primary: Signal Vermilion */
+  --color-primary: #c93b22;
+  --color-primary-hover: #af311b;
+  --color-primary-active: #962815;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #fbece8;
+  --color-primary-border: #f0b9ae;
+
+  /* Deep ink active surface */
+  --color-ink-action: #1c1b18;
+  --color-ink-action-hover: #302f2a;
+
+  /* Borders */
+  --color-border: #ddd9ce;
+  --color-input: #c4bfa8;
+  --color-ring: #c93b22;
+
+  /* Semantic opaque status tokens */
+  --color-success-soft: #e6f4ec;
+  --color-success-border: #a8d8bc;
+  --color-success-foreground: #16603b;
+  --color-info-soft: #e6f0fa;
+  --color-info-border: #a9c8eb;
+  --color-info-foreground: #174b87;
+  --color-warning-soft: #fdf3df;
+  --color-warning-border: #e8c984;
+  --color-warning-foreground: #855108;
+  --color-destructive: #c93232;
+  --color-danger-soft: #fceaea;
+  --color-danger-border: #edb2b2;
+  --color-danger-foreground: #9e2222;
+  --color-danger-hover: #f7d9d9;
+
+  /* Zero-CDN system CJK + mono typography */
+  --font-sans:
+    "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "HarmonyOS Sans SC",
+    "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display:
+    "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "HarmonyOS Sans SC",
+    "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+
+  /* Shared radius scale */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
 :root {
-  --wash: rgb(236 231 220 / 0.07);
-  --shadow-border: 0 0 0 1px rgb(255 255 255 / 0.06);
   --motion-quick: 150ms;
-  --motion-fast: 250ms;
+  --motion-fast: 220ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -37,12 +77,15 @@
   html {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    color-scheme: light;
   }
 
   body {
     font-family: var(--font-sans);
-    line-height: 1.5;
+    line-height: 1.55;
     min-height: 100dvh;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
   }
 
   h1,
@@ -63,6 +106,11 @@
 
 .font-display {
   font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
