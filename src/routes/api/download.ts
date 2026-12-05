@@ -1,60 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ALLOWED_MEDIA_HOSTS, isAllowedMediaUrl, sanitizeFilename } from "@/lib/x-url";
-
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+import { fetchAllowedMedia, isAllowedUpstreamUrl } from "@/lib/upstream-fetch";
+import { isAllowedMediaUrl, sanitizeFilename } from "@/lib/x-url";
 
 function jsonError(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
-function isAllowedUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:") return false;
-    if (!ALLOWED_MEDIA_HOSTS.has(url.hostname)) return false;
-    if (url.username || url.password) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function fetchMedia(src: string, range: string | null): Promise<Response> {
-  let current = src;
-  for (let i = 0; i < 4; i++) {
-    if (!isAllowedUrl(current)) {
-      throw new Error("blocked_host");
-    }
-    const headers = new Headers({
-      "User-Agent": UA,
-      Referer: "https://x.com/",
-      Accept: "video/mp4,video/*,*/*",
-    });
-    if (range) headers.set("Range", range);
-
-    const res = await fetch(current, {
-      method: "GET",
-      redirect: "manual",
-      headers,
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get("location");
-      if (!loc) throw new Error("bad_redirect");
-      current = new URL(loc, current).toString();
-      continue;
-    }
-    return res;
-  }
-  throw new Error("too_many_redirects");
-}
-
-function contentDisposition(name: string): string {
+function contentDisposition(name: string, inline = false): string {
   const base = sanitizeFilename(name.replace(/\.mp4$/i, "")) + ".mp4";
-  const ascii = base.replace(/[^\x20-\x7E]/g, "_") || "x-video.mp4";
+  const ascii = /^[\x20-\x7E]*[\x21-\x7E]/.test(base) ? base.replace(/[^\x20-\x7E]/g, "_") : "x-video.mp4";
   const encoded = encodeURIComponent(base);
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+  return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
 export const Route = createFileRoute("/api/download")({
@@ -65,14 +21,19 @@ export const Route = createFileRoute("/api/download")({
         const src = url.searchParams.get("u") ?? "";
         const name = url.searchParams.get("name") ?? "x-video.mp4";
         const inline = url.searchParams.get("inline") === "1";
-        if (!src || !isAllowedMediaUrl(src) || !isAllowedUrl(src)) {
+        if (!src || !isAllowedMediaUrl(src) || !isAllowedUpstreamUrl(src)) {
           return jsonError("不允许的下载地址", 400);
         }
 
-        const range = request.headers.get("range");
+        const rawRange = request.headers.get("range");
+        const RANGE_RE = /^bytes=(?:\d+-\d*|-\d+)(?:\s*,\s*(?:\d+-\d*|-\d+))*$/;
+        if (rawRange !== null && !RANGE_RE.test(rawRange.trim())) {
+          return jsonError("无效的 Range 请求头", 400);
+        }
+        const range = rawRange?.trim() ?? null;
         let upstream: Response;
         try {
-          upstream = await fetchMedia(src, range);
+          upstream = await fetchAllowedMedia(src, range, { clientSignal: request.signal });
         } catch {
           return jsonError("视频源无法访问", 502);
         }
@@ -89,12 +50,7 @@ export const Route = createFileRoute("/api/download")({
 
         const headers = new Headers();
         headers.set("Content-Type", contentType.includes("video") ? contentType : "video/mp4");
-        headers.set(
-          "Content-Disposition",
-          inline
-            ? `inline; filename="${sanitizeFilename(name.replace(/\.mp4$/i, ""))}.mp4"`
-            : contentDisposition(name),
-        );
+        headers.set("Content-Disposition", contentDisposition(name, inline));
         headers.set("Cache-Control", "private, max-age=3600");
         headers.set("Accept-Ranges", "bytes");
         const length = upstream.headers.get("content-length");

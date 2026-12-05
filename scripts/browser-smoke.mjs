@@ -17,7 +17,9 @@ import {
   exitCodeFor,
   normalizeBodyText,
   normalizedBodyTextHash,
+  overallSmokeTimeoutMs,
   parseSmokeArgs,
+  positiveTimeoutMs,
 } from "./browser-smoke-verdict.mjs";
 
 const args = parseSmokeArgs(process.argv.slice(2), process.env);
@@ -66,6 +68,11 @@ const VIEWPORTS = [
   { name: "mobile", width: 390, height: 844, screenshot: mobilePng },
 ];
 
+const overallTimeoutMs = positiveTimeoutMs(
+  process.env.BROWSER_SMOKE_OVERALL_TIMEOUT_MS,
+  overallSmokeTimeoutMs({ perNavigationMs: timeoutMs, viewportCount: VIEWPORTS.length }),
+);
+
 mkdirSync(dirname(outPng), { recursive: true });
 
 function compareAgainstBaseline(verdict) {
@@ -89,7 +96,8 @@ function compareAgainstBaseline(verdict) {
 }
 
 let browser = null;
-try {
+let overallTimer = null;
+const capture = (async () => {
   browser = await chromium.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
@@ -163,6 +171,16 @@ try {
   // teardown always runs (agents typically smoke twice per turn; leaking
   // Chromium accumulates across retries).
   process.exitCode = exitCodeFor(viewports);
+})();
+
+try {
+  const timeout = new Promise((_, reject) => {
+    overallTimer = setTimeout(() => {
+      reject(new Error(`browser smoke exceeded ${overallTimeoutMs}ms overall budget`));
+    }, overallTimeoutMs);
+    if (overallTimer && typeof overallTimer.unref === "function") overallTimer.unref();
+  });
+  await Promise.race([capture, timeout]);
 } catch (err) {
   const failure = { ok: false, url, error: String(err?.message || err) };
   try {
@@ -173,5 +191,7 @@ try {
   console.error(JSON.stringify(failure, null, 2));
   process.exitCode = 1;
 } finally {
+  if (overallTimer) clearTimeout(overallTimer);
   await browser?.close();
+  await capture.catch(() => {});
 }

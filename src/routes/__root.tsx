@@ -4,7 +4,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "影取 · X 视频下载";
+const APP_NAME = "影取";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -16,13 +16,19 @@ export const Route = createRootRoute({
         name: "description",
         content: "粘贴 X / Twitter 视频链接，解析清晰度并下载到本地。",
       },
-      { name: "theme-color", content: "#f4f2ec" },
+      { name: "theme-color", content: "#09090b" },
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/svg+xml", href: "/x/favicon.svg" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap",
+      },
       { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/__grok/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
+      { rel: "manifest", href: "/x/__grok/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/x/__grok/icon-180.png" },
     ],
   }),
   component: RootDocument,
@@ -30,7 +36,7 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   return (
-    <html lang="zh-CN" className="antialiased">
+    <html lang="zh-CN" className="dark antialiased">
       <head>
         <HeadContent />
       </head>
@@ -40,10 +46,10 @@ function RootDocument() {
           <Outlet />
         </AuthProvider>
         <Toaster
-          theme="light"
+          theme="dark"
           position="top-center"
           toastOptions={{
-            className: "bg-card text-foreground border border-border shadow-md",
+            className: "bg-card text-foreground border border-border",
           }}
         />
         <Scripts />
