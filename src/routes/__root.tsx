@@ -16,7 +16,7 @@ export const Route = createRootRoute({
         name: "description",
         content: "粘贴 X / Twitter 视频链接，解析清晰度并下载到本地。",
       },
-      { name: "theme-color", content: "#09090b" },
+      { name: "theme-color", content: "#fff6f8" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -24,7 +24,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
@@ -36,7 +36,7 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   return (
-    <html lang="zh-CN" className="dark antialiased">
+    <html lang="zh-CN" className="antialiased">
       <head>
         <HeadContent />
       </head>
@@ -46,7 +46,7 @@ function RootDocument() {
           <Outlet />
         </AuthProvider>
         <Toaster
-          theme="dark"
+          theme="light"
           position="top-center"
           toastOptions={{
             className: "bg-card text-foreground border border-border",

@@ -150,20 +150,20 @@ export function VideoDownloader() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-8 px-4 pb-16 pt-10 sm:pt-16">
-      <header className="flex flex-col items-start gap-5">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 pb-20 pt-10 sm:pt-16">
+      <header className="flex flex-col items-center gap-5 text-center">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <ArrowDownToLine className="size-5" strokeWidth={2.25} />
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff8fa8] to-primary text-primary-foreground shadow-[0_6px_18px_rgba(244,88,142,0.35)]">
+            <ArrowDownToLine className="size-6" strokeWidth={2.25} />
           </span>
-          <div className="leading-tight">
-            <p className="font-display text-xl font-medium tracking-tight text-foreground">影取</p>
-            <p className="text-xs text-muted-foreground">X Video Downloader</p>
+          <div className="text-left leading-tight">
+            <p className="font-display text-xl font-bold tracking-tight text-foreground">影取</p>
+            <p className="text-[11px] font-medium tracking-[0.18em] text-primary">X VIDEO DOWNLOADER</p>
           </div>
         </div>
-        <div className="max-w-md space-y-2">
-          <h1 className="font-display text-3xl font-medium leading-tight tracking-[-0.03em] text-balance text-foreground sm:text-4xl">
-            粘贴链接，把 X 视频存到本地
+        <div className="max-w-xl space-y-2">
+          <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-balance text-foreground sm:text-4xl">
+            把 X 视频，轻轻收进口袋
           </h1>
           <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
             支持 x.com / twitter.com 公开帖子中的视频与 GIF。解析后可选清晰度，再下载到你的设备。
@@ -172,7 +172,7 @@ export function VideoDownloader() {
       </header>
 
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 rounded-xl border-2 border-border bg-card p-5 shadow-[0_8px_28px_rgba(244,88,142,0.09)] sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void resolve();
@@ -183,7 +183,7 @@ export function VideoDownloader() {
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
-            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Link2 className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="x-url"
               value={url}
@@ -195,7 +195,7 @@ export function VideoDownloader() {
               autoComplete="off"
               inputMode="url"
               spellCheck={false}
-              className="pl-10"
+              className="rounded-full pl-11"
               aria-invalid={Boolean(error)}
             />
           </div>
@@ -209,7 +209,11 @@ export function VideoDownloader() {
               <ClipboardPaste />
               粘贴
             </Button>
-            <Button type="submit" className="flex-1 sm:min-w-28 sm:flex-none" disabled={!canSubmit}>
+            <Button
+              type="submit"
+              className="flex-1 shadow-[0_5px_16px_rgba(244,88,142,0.3)] sm:min-w-28 sm:flex-none"
+              disabled={!canSubmit}
+            >
               {loading ? <Loader2 className="animate-spin" /> : <Download />}
               {loading ? "解析中" : "解析"}
             </Button>
@@ -218,7 +222,7 @@ export function VideoDownloader() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <button
             type="button"
-            className="text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+            className="text-primary underline-offset-4 hover:underline"
             onClick={() => {
               setUrl(EXAMPLE_URL);
               void resolve(EXAMPLE_URL);
@@ -229,7 +233,7 @@ export function VideoDownloader() {
           <span>也可只粘贴帖子数字 ID</span>
         </div>
         {error ? (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="rounded-full bg-destructive/10 px-4 py-2 text-sm text-destructive">
             {error}
           </p>
         ) : null}
@@ -263,7 +267,7 @@ export function VideoDownloader() {
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <History className="size-4 text-muted-foreground" />
+              <History className="size-4 text-primary" />
               最近解析
             </h2>
             <Button
@@ -276,7 +280,7 @@ export function VideoDownloader() {
               清空
             </Button>
           </div>
-          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl border-2 border-border bg-card">
             {history.map((item) => (
               <li key={item.id}>
                 <button
@@ -292,10 +296,10 @@ export function VideoDownloader() {
                       src={item.thumbnailUrl}
                       alt=""
                       referrerPolicy="no-referrer"
-                      className="size-12 shrink-0 rounded-sm object-cover outline outline-1 -outline-offset-1 outline-foreground/10"
+                      className="size-12 shrink-0 rounded-xl object-cover outline outline-1 -outline-offset-1 outline-foreground/10"
                     />
                   ) : (
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                       <Download className="size-4" />
                     </span>
                   )}
@@ -316,7 +320,7 @@ export function VideoDownloader() {
 
       <Steps />
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">
         仅可获取公开帖子中的视频。请尊重创作者版权，下载内容仅供个人保存，勿用于未授权传播。
       </p>
     </div>
@@ -325,8 +329,8 @@ export function VideoDownloader() {
 
 function ResultSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card p-3">
-      <Skeleton className="aspect-video w-full rounded-lg" />
+    <div className="overflow-hidden rounded-xl border-2 border-border bg-card p-3 shadow-[0_8px_28px_rgba(244,88,142,0.09)]">
+      <Skeleton className="aspect-video w-full rounded-2xl" />
       <div className="mt-4 space-y-2 px-1">
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-3 w-1/3" />
@@ -375,25 +379,25 @@ function ResultCard({
       : previewSrc;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="p-2">
+    <article className="overflow-hidden rounded-xl border-2 border-border bg-card shadow-[0_8px_28px_rgba(244,88,142,0.09)]">
+      <div className="p-3">
         {mediaMode === "poster" ? (
           video.thumbnailUrl ? (
             <img
               src={video.thumbnailUrl}
               alt=""
               referrerPolicy="no-referrer"
-              className="aspect-video w-full rounded-lg bg-background object-cover outline outline-1 -outline-offset-1 outline-foreground/10"
+              className="aspect-video w-full rounded-2xl bg-background object-cover outline outline-1 -outline-offset-1 outline-foreground/10"
             />
           ) : (
-            <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-background text-sm text-muted-foreground">
+            <div className="flex aspect-video w-full items-center justify-center rounded-2xl bg-background text-sm text-muted-foreground">
               无法预览，仍可下载
             </div>
           )
         ) : (
           <video
             key={playbackSrc}
-            className="aspect-video w-full rounded-lg bg-background object-contain outline outline-1 -outline-offset-1 outline-foreground/10"
+            className="aspect-video w-full rounded-2xl bg-background object-contain outline outline-1 -outline-offset-1 outline-foreground/10"
             src={playbackSrc}
             poster={video.thumbnailUrl ?? undefined}
             controls
@@ -406,27 +410,27 @@ function ResultCard({
         )}
       </div>
 
-      <div className="flex flex-col gap-4 px-4 pb-4 pt-2">
+      <div className="flex flex-col gap-4 px-4 pb-5 pt-2 sm:px-5">
         <div className="flex items-start gap-3">
           {tweet.author.avatarUrl ? (
             <img
               src={tweet.author.avatarUrl}
               alt=""
               referrerPolicy="no-referrer"
-              className="size-10 rounded-full object-cover outline outline-1 -outline-offset-1 outline-foreground/10"
+              className="size-11 rounded-full object-cover outline-2 outline-primary/30 -outline-offset-1"
             />
           ) : (
-            <span className="size-10 rounded-full bg-muted" />
+            <span className="size-11 rounded-full bg-muted" />
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">{tweet.author.name}</p>
+            <p className="truncate text-sm font-bold text-foreground">{tweet.author.name}</p>
             <p className="truncate text-xs text-muted-foreground">@{tweet.author.screenName}</p>
           </div>
           <a
             href={tweet.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
             aria-label="打开原帖"
           >
             <ExternalLink className="size-4" />
@@ -437,7 +441,7 @@ function ResultCard({
           <p className="text-pretty text-sm leading-relaxed text-foreground/90">{tweet.text}</p>
         ) : null}
 
-        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {video.duration ? <span className="tabular-nums">{formatDuration(video.duration)}</span> : null}
           {tweet.likes != null ? <span className="tabular-nums">{formatCount(tweet.likes)} 喜欢</span> : null}
           {tweet.views != null ? <span className="tabular-nums">{formatCount(tweet.views)} 观看</span> : null}
@@ -469,17 +473,17 @@ function ResultCard({
                 type="button"
                 onClick={() => onPickQuality(i)}
                 className={cn(
-                  "h-11 rounded-md border px-3 text-left text-sm transition-colors duration-150",
+                  "h-12 rounded-full border-2 px-4 text-left text-sm transition-all duration-150",
                   i === qualityIndex
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:bg-accent",
+                    ? "border-primary bg-primary text-primary-foreground shadow-[0_4px_14px_rgba(244,88,142,0.3)]"
+                    : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-accent",
                 )}
               >
-                <span className="block font-medium">{item.quality}</span>
+                <span className="block font-bold">{item.quality}</span>
                 <span
                   className={cn(
                     "block text-xs tabular-nums",
-                    i === qualityIndex ? "text-primary-foreground/70" : "text-muted-foreground",
+                    i === qualityIndex ? "text-primary-foreground/80" : "text-muted-foreground",
                   )}
                 >
                   {formatBytes(item.sizeBytes) ||
@@ -498,7 +502,7 @@ function ResultCard({
           <Button
             type="button"
             size="lg"
-            className="flex-1"
+            className="flex-1 shadow-[0_6px_20px_rgba(244,88,142,0.35)]"
             disabled={downloading}
             onClick={onDownload}
           >
@@ -513,8 +517,8 @@ function ResultCard({
 
         {progress != null ? (
           <div className="space-y-1.5">
-            <Progress value={progress} />
-            <p className="text-xs tabular-nums text-muted-foreground">{progress}%</p>
+            <Progress value={progress} className="h-2.5" />
+            <p className="text-center text-xs tabular-nums text-muted-foreground">{progress}%</p>
           </div>
         ) : null}
       </div>
@@ -533,10 +537,12 @@ function Steps() {
       {items.map((item) => (
         <li
           key={item.n}
-          className="rounded-lg border border-border bg-card px-4 py-3"
+          className="rounded-2xl border-2 border-border bg-card px-4 py-4 shadow-[0_4px_14px_rgba(244,88,142,0.06)]"
         >
-          <p className="font-display text-xs tabular-nums text-muted-foreground">{item.n}</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{item.t}</p>
+          <p className="flex size-8 items-center justify-center rounded-full bg-secondary text-xs font-bold tabular-nums text-secondary-foreground">
+            {item.n}
+          </p>
+          <p className="mt-2 text-sm font-bold text-foreground">{item.t}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.d}</p>
         </li>
       ))}

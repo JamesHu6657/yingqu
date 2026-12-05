@@ -1,33 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #09090b;
-  --color-foreground: #f4f1ea;
-  --color-card: #121214;
-  --color-card-foreground: #f4f1ea;
-  --color-primary: #ece7dc;
-  --color-primary-foreground: #0c0c0d;
-  --color-secondary: #1a1a1e;
-  --color-secondary-foreground: #f4f1ea;
-  --color-muted: #1a1a1e;
-  --color-muted-foreground: #9a9790;
-  --color-accent: #1c1c20;
-  --color-accent-foreground: #f4f1ea;
-  --color-destructive: #c45c5c;
-  --color-border: rgb(244 241 234 / 0.1);
-  --color-input: rgb(244 241 234 / 0.14);
-  --color-ring: #ece7dc;
-  --font-sans: "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Noto Serif SC", "Noto Serif", ui-serif, Georgia, serif;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  /* 影取 sakura design tokens — shared with yingqu-tg-web */
+  --color-background: #fff6f8;
+  --color-foreground: #46313c;
+  --color-card: #ffffff;
+  --color-card-foreground: #46313c;
+  --color-primary: #f4588e;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #ffe3ee;
+  --color-secondary-foreground: #c22e63;
+  --color-muted: #fbe9ef;
+  --color-muted-foreground: #9c8790;
+  --color-accent: #fff0f5;
+  --color-accent-foreground: #46313c;
+  --color-destructive: #e25b5b;
+  --color-border: #f4d8e2;
+  --color-input: #f7cddd;
+  --color-ring: #f4588e;
+  --font-sans: "M PLUS Rounded 1c", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "M PLUS Rounded 1c", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
 }
 
 :root {
-  --wash: rgb(236 231 220 / 0.07);
-  --shadow-border: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --wash: rgb(255 138 176 / 0.14);
   --motion-quick: 150ms;
   --motion-fast: 250ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -41,8 +41,14 @@
 
   body {
     font-family: var(--font-sans);
-    line-height: 1.5;
+    line-height: 1.55;
     min-height: 100dvh;
+    background:
+      radial-gradient(circle at 12% 0%, rgb(255 214 229 / 0.55), transparent 42%),
+      radial-gradient(circle at 88% 4%, rgb(228 241 253 / 0.8), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgb(223 245 235 / 0.5), transparent 55%),
+      var(--color-background);
+    background-attachment: fixed;
   }
 
   h1,
@@ -63,6 +69,26 @@
 
 .font-display {
   font-family: var(--font-display);
+}
+
+/* floating sakura petals (aria-hidden decoration) */
+.petal {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: rgb(255 138 176 / 0.35);
+  border-radius: 18px 2px 18px 2px;
+  animation: petal-float 14s ease-in-out infinite;
+}
+
+.petal-1 { left: 6%;  top: 10%; transform: rotate(24deg); }
+.petal-2 { right: 9%; top: 18%; transform: rotate(-30deg); width: 13px; height: 13px; background: rgb(255 178 205 / 0.4); animation-delay: -5s; }
+.petal-3 { left: 14%; top: 52%; transform: rotate(60deg); width: 12px; height: 12px; background: rgb(255 158 192 / 0.28); animation-delay: -9s; }
+.petal-4 { right: 12%; top: 64%; transform: rotate(-12deg); width: 16px; height: 16px; background: rgb(255 178 205 / 0.3); animation-delay: -3s; }
+
+@keyframes petal-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
