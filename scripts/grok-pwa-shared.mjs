@@ -7,6 +7,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const DEFAULT_APP_NAME = "Grok App";
+/** Public base path this deployment is mounted under (Caddy proxies /x → Nitro). */
+export const APP_BASE_PATH = "/x";
 export const OG_SERVICE_URL_DEFAULT = "https://og.grok.me";
 export const OG_SITE_REL_PATH = "src/lib/og/site.json";
 
@@ -154,7 +156,8 @@ export function stripInstallParams(url) {
 export function renderInstallPageHtml(template, { host, url } = {}) {
   return String(template)
     .replaceAll("{{APP_NAME}}", escapeHtml(appNameFromHost(host)))
-    .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
+    .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)))
+    .replaceAll('"/__grok/', `"${APP_BASE_PATH}/__grok/`);
 }
 
 export function renderWebManifest(hostHeader) {
@@ -163,15 +166,15 @@ export function renderWebManifest(hostHeader) {
     {
       name,
       short_name: name,
-      id: "/",
-      start_url: "/",
-      scope: "/",
+      id: `${APP_BASE_PATH}/`,
+      start_url: `${APP_BASE_PATH}/`,
+      scope: `${APP_BASE_PATH}/`,
       display: "standalone",
       background_color: "#000000",
       theme_color: "#000000",
       icons: [
         {
-          src: "/__grok/icon-180.png",
+          src: `${APP_BASE_PATH}/__grok/icon-180.png`,
           sizes: "180x180",
           type: "image/png",
         },
@@ -186,8 +189,8 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
   return [
     // Standalone display comes from the manifest ("display": "standalone");
     // the legacy *-web-app-capable metas it replaces are deliberately absent.
-    ["manifest", '<link rel="manifest" href="/__grok/manifest.webmanifest">'],
-    ["apple-touch-icon", '<link rel="apple-touch-icon" href="/__grok/icon-180.png">'],
+    ["manifest", `<link rel="manifest" href="${APP_BASE_PATH}/__grok/manifest.webmanifest">`],
+    ["apple-touch-icon", `<link rel="apple-touch-icon" href="${APP_BASE_PATH}/__grok/icon-180.png">`],
     [
       "apple-mobile-web-app-title",
       `<meta name="apple-mobile-web-app-title" content="${escapeHtml(appName)}">`,
@@ -436,8 +439,8 @@ export function injectGrokPwaHead(html, ctx = {}) {
 
   const missing = grokPwaHeadTags(appName)
     .filter(([key]) => {
-      if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
-      if (key === "apple-touch-icon") return !next.includes('href="/__grok/icon-180.png"');
+      if (key === "manifest") return !next.includes("/__grok/manifest.webmanifest");
+      if (key === "apple-touch-icon") return !next.includes("/__grok/icon-180.png");
       return !next.includes(`name="${key}"`);
     })
     .map(([, tag]) => tag);

@@ -45,6 +45,27 @@ export function isShortLink(input: string): boolean {
   }
 }
 
+/** https URL whose host is a known tweet page host (x.com/twitter.com/mirrors). */
+export function isTweetPageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && X_HOSTS.has(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/** Redirect target a t.co expansion may follow — tweet hosts and t.co itself. */
+export function isAllowedShortLinkTarget(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && (X_HOSTS.has(host) || TCO_HOSTS.has(host));
+  } catch {
+    return false;
+  }
+}
+
 export function looksLikeXLink(input: string): boolean {
   const raw = input.trim();
   if (BARE_ID_RE.test(raw)) return true;
@@ -97,7 +118,10 @@ export function parseDimsFromUrl(url: string): { width: number; height: number }
 
 export function sanitizeFilename(name: string): string {
   const cleaned = name
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "")
+    .replace(/[<>:"/\\|?*]/g, "")
+    .split("")
+    .filter((ch) => ch.charCodeAt(0) >= 32)
+    .join("")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 80);

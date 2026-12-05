@@ -44,6 +44,26 @@ export function derivedPaths(outPng) {
   return { mobilePng: `${base}-mobile.png`, verdictJson: `${base}.json` };
 }
 
+/** Whole-run budget: one navigation timeout per viewport plus process overhead. */
+export function overallSmokeTimeoutMs({
+  perNavigationMs,
+  viewportCount,
+  overheadMs = 15_000,
+}) {
+  const per = Number(perNavigationMs);
+  const count = Number(viewportCount);
+  const extra = Number(overheadMs);
+  if (!Number.isFinite(per) || per <= 0 || !Number.isFinite(count) || count <= 0) {
+    throw new Error("overallSmokeTimeoutMs requires positive perNavigationMs and viewportCount");
+  }
+  return per * count + (Number.isFinite(extra) && extra >= 0 ? extra : 0);
+}
+
+export function positiveTimeoutMs(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
 const TRIVIAL_LEN_DELTA = 20;
 const TRIVIAL_LEN_RATIO = 0.1;
 const COLLAPSE_RATIO = 0.5;

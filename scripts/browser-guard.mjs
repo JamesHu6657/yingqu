@@ -5,7 +5,8 @@
  * path from argv, so unchecked they will render `file:///root/.grok/auth.json`
  * into a PNG the agent can read, and write it anywhere.
  */
-import { resolve, sep } from "node:path";
+import { lstatSync, realpathSync } from "node:fs";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
@@ -30,15 +31,80 @@ export function checkedUrl(url) {
   return url;
 }
 
-/** Absolute `target` if it is strictly inside `allowedDirs`, else exit 1. */
-export function checkedOutputPath(target, allowedDirs, label = "screenshot") {
-  // Resolve first so `..` cannot slip past the prefix check.
+function withTrailingSep(dir) {
+  return dir.endsWith(sep) ? dir : dir + sep;
+}
+
+function isInside(abs, allowedDirs) {
+  return allowedDirs.some((dir) => abs === dir || abs.startsWith(withTrailingSep(dir)));
+}
+
+/**
+ * Follow existing ancestors and symlinks. Dangling links are rejected so a
+ * write cannot land outside `allowedDirs` through a pointer that `resolve()`
+ * would still treat as in-tree.
+ */
+export function resolvedOutputPath(target) {
   const abs = resolve(target);
-  const allowed = allowedDirs.some((dir) => abs.startsWith(dir.endsWith(sep) ? dir : dir + sep));
-  if (!allowed) {
-    fail(`${label} path must be under ${allowedDirs.join(" or ")}, got ${abs}`);
+  const missing = [];
+  let cursor = abs;
+  for (;;) {
+    try {
+      const st = lstatSync(cursor);
+      if (st.isSymbolicLink()) {
+        let real;
+        try {
+          real = realpathSync(cursor);
+        } catch {
+          throw new Error(`dangling symlink: ${cursor}`);
+        }
+        return missing.length ? resolve(join(real, ...missing)) : real;
+      }
+      const real = realpathSync(cursor);
+      return missing.length ? resolve(join(real, ...missing)) : real;
+    } catch (err) {
+      if (err && err.message && String(err.message).startsWith("dangling symlink:")) {
+        throw err;
+      }
+      if (err && err.code === "ENOENT") {
+        const parent = dirname(cursor);
+        if (parent === cursor) throw err;
+        missing.unshift(basename(cursor));
+        cursor = parent;
+        continue;
+      }
+      throw err;
+    }
   }
-  return abs;
+}
+
+export function inspectOutputPath(target, allowedDirs) {
+  let realAbs;
+  try {
+    realAbs = resolvedOutputPath(target);
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err) };
+  }
+  const realAllowed = allowedDirs.map((dir) => {
+    try {
+      return realpathSync(dir);
+    } catch {
+      return resolve(dir);
+    }
+  });
+  if (!isInside(realAbs, realAllowed)) {
+    return { ok: false, path: realAbs, error: `outside allowed dirs: ${realAbs}` };
+  }
+  return { ok: true, path: realAbs };
+}
+
+/** Absolute real path of `target` if it is strictly inside `allowedDirs`, else exit 1. */
+export function checkedOutputPath(target, allowedDirs, label = "screenshot") {
+  const result = inspectOutputPath(target, allowedDirs);
+  if (!result.ok) {
+    fail(`${label} path must be under ${allowedDirs.join(" or ")}, got ${result.path ?? result.error}`);
+  }
+  return result.path;
 }
 
 function fail(message) {

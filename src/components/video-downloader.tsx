@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   Check,
   ClipboardPaste,
+  CloudUpload,
   Download,
   ExternalLink,
   History,
@@ -16,7 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BLOB_LIMIT_BYTES, downloadVariant } from "@/lib/download-client";
+import {
+  BLOB_LIMIT_BYTES,
+  downloadVariant,
+  uploadVariantToDrive,
+  type DriveUploadResult,
+} from "@/lib/download-client";
 import { clearHistory, loadHistory, pushHistory, type HistoryItem } from "@/lib/history";
 import { cn, formatBytes, formatCount, formatDuration } from "@/lib/utils";
 import { looksLikeXLink } from "@/lib/x-url";
@@ -29,16 +35,36 @@ function pickPreviewVariant(video: TweetVideo): VideoVariant {
   const ranked = [...video.variants].sort((a, b) => {
     const ha = a.height ?? (parseInt(a.quality, 10) || 0);
     const hb = b.height ?? (parseInt(b.quality, 10) || 0);
-    const score = (h: number) => Math.abs((h || 360) - 360);
+    const score = (h: number) => (h ? Math.abs(h - 360) : Number.MAX_SAFE_INTEGER);
     return score(ha) - score(hb);
   });
   return ranked[0] ?? video.variants[0];
 }
 
+/** Must stay within sanitizeFilename's 80-char cap so the media token is not sliced off. */
+const FILENAME_STEM_MAX = 80;
+
+function shortMediaHash(url: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < url.length; i++) {
+    hash ^= url.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function mediaDiscriminator(video: TweetVideo, variant: VideoVariant): string {
+  const cleaned = (video.id || "").trim().replace(/[^\w-]/g, "").slice(0, 24);
+  if (cleaned) return cleaned;
+  return shortMediaHash(variant.url);
+}
+
 function filenameFor(tweet: ResolvedTweet, video: TweetVideo, variant: VideoVariant) {
   const handle = tweet.author.screenName || "x";
   const kind = video.kind === "gif" ? "gif" : "video";
-  return `${handle}_${tweet.id}_${kind}_${variant.quality}`;
+  const quality = variant.quality || "mp4";
+  const suffix = `_${mediaDiscriminator(video, variant)}_${kind}_${quality}`;
+  return `${`${handle}_${tweet.id}`.slice(0, Math.max(1, FILENAME_STEM_MAX - suffix.length))}${suffix}`;
 }
 
 function BrandMark() {
@@ -73,6 +99,8 @@ export function VideoDownloader() {
   const [videoIndex, setVideoIndex] = useState(0);
   const [qualityIndex, setQualityIndex] = useState(0);
   const [downloading, setDownloading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [driveResult, setDriveResult] = useState<DriveUploadResult | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [copied, setCopied] = useState(false);
@@ -105,6 +133,7 @@ export function VideoDownloader() {
     setError(null);
     setCopied(false);
     setProgress(null);
+    setDriveResult(null);
     try {
       const result = await resolveXVideoFn({ data: { url: next } });
       if (gen !== resolveGen.current) return;
@@ -173,6 +202,31 @@ export function VideoDownloader() {
     }
   }
 
+  async function onDriveUpload() {
+    if (!tweet || !video || !variant) return;
+    setUploading(true);
+    try {
+      const result = await uploadVariantToDrive(variant, filenameFor(tweet, video, variant));
+      setDriveResult(result);
+      toast.success(`${result.filename} 已传到云盘`, {
+        description: "在线预览若一直显示处理中，请下载后观看",
+        duration: 8000,
+        action: result.downloadUrl
+          ? {
+              label: "下载",
+              onClick: () => {
+                window.open(result.downloadUrl!, "_blank", "noopener,noreferrer");
+              },
+            }
+          : undefined,
+      });
+    } catch {
+      toast.error("云盘上传失败，请稍后重试");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="w-full border-b border-border bg-card">
@@ -203,10 +257,10 @@ export function VideoDownloader() {
               X / TWITTER VIDEO CAPTURE
             </p>
             <h1 className="text-2xl font-bold leading-tight tracking-[-0.025em] text-foreground sm:text-[32px]">
-              粘贴链接，把 X 视频原画存到本地
+              粘贴链接，把 X 视频存到本地或云盘
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-secondary-ink sm:text-[15px]">
-              支持 x.com / twitter.com 公开帖子中的视频与 GIF。解析后可预览内容、自由切换清晰度，一键下载到设备。
+              支持 x.com / twitter.com 公开帖子中的视频与 GIF。解析后可预览内容、自由切换清晰度，一键下载到设备或传到云盘。
             </p>
           </div>
 
@@ -229,7 +283,10 @@ export function VideoDownloader() {
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
               <div className="relative min-w-0 flex-1">
-                <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Link2
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
                 <Input
                   id="x-url"
                   value={url}
@@ -243,6 +300,7 @@ export function VideoDownloader() {
                   spellCheck={false}
                   className="pl-10"
                   aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "x-url-error" : undefined}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0">
@@ -271,7 +329,7 @@ export function VideoDownloader() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-muted-foreground">
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary-border bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary-soft-foreground transition-colors duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10 sm:px-3 sm:py-1.5"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary-soft-foreground transition-colors duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10 sm:px-3 sm:py-1.5"
                 onClick={() => {
                   setUrl(EXAMPLE_URL);
                   void resolve(EXAMPLE_URL);
@@ -284,6 +342,7 @@ export function VideoDownloader() {
 
             {error ? (
               <div
+                id="x-url-error"
                 role="alert"
                 className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger-foreground [overflow-wrap:anywhere]"
               >
@@ -304,14 +363,21 @@ export function VideoDownloader() {
               qualityIndex={qualityIndex}
               variant={variant}
               downloading={downloading}
+              uploading={uploading}
+              driveResult={driveResult}
               progress={progress}
               copied={copied}
               onPickVideo={(i) => {
                 setVideoIndex(i);
                 setQualityIndex(0);
+                setDriveResult(null);
               }}
-              onPickQuality={setQualityIndex}
+              onPickQuality={(i) => {
+                setQualityIndex(i);
+                setDriveResult(null);
+              }}
               onDownload={() => void onDownload()}
+              onDriveUpload={() => void onDriveUpload()}
               onCopy={() => void copyDirect()}
             />
           </div>
@@ -321,7 +387,7 @@ export function VideoDownloader() {
           <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
               <div className="flex items-center gap-2.5">
-                <History className="size-4 text-primary" />
+                <History aria-hidden="true" className="size-4 text-primary" />
                 <h2 className="text-base font-semibold text-foreground">最近解析</h2>
                 <Badge variant="muted">{history.length} 条</Badge>
               </div>
@@ -355,7 +421,7 @@ export function VideoDownloader() {
                       />
                     ) : (
                       <span className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-secondary-ink">
-                        <Download className="size-4" />
+                        <Download aria-hidden="true" className="size-4" />
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
@@ -377,14 +443,16 @@ export function VideoDownloader() {
         ) : null}
 
         <Steps />
+      </main>
 
-        <footer className="mt-auto border-t border-border pt-6 pb-4 text-xs leading-relaxed text-muted-foreground sm:flex sm:items-center sm:justify-between">
+      <footer className="mx-auto w-full max-w-[1120px] px-4 pb-6 sm:px-6 sm:pb-9">
+        <div className="border-t border-border pt-6 pb-4 text-xs leading-relaxed text-muted-foreground sm:flex sm:items-center sm:justify-between">
           <p className="font-medium text-secondary-ink">影取 X 视频下载 · Yingqu Project</p>
           <p className="mt-1 sm:mt-0">
             仅可获取公开帖子中的视频。请尊重创作者版权，下载内容仅供个人保存，勿用于未授权传播。
           </p>
-        </footer>
-      </main>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -427,11 +495,14 @@ function ResultCard({
   qualityIndex,
   variant,
   downloading,
+  uploading,
+  driveResult,
   progress,
   copied,
   onPickVideo,
   onPickQuality,
   onDownload,
+  onDriveUpload,
   onCopy,
 }: {
   tweet: ResolvedTweet;
@@ -440,11 +511,14 @@ function ResultCard({
   qualityIndex: number;
   variant: VideoVariant;
   downloading: boolean;
+  uploading: boolean;
+  driveResult: DriveUploadResult | null;
   progress: number | null;
   copied: boolean;
   onPickVideo: (i: number) => void;
   onPickQuality: (i: number) => void;
   onDownload: () => void;
+  onDriveUpload: () => void;
   onCopy: () => void;
 }) {
   const previewSrc = useMemo(() => pickPreviewVariant(video).url, [video]);
@@ -456,7 +530,7 @@ function ResultCard({
 
   const playbackSrc =
     mediaMode === "proxy"
-      ? `/api/download?${new URLSearchParams({ u: previewSrc, name: "preview.mp4", inline: "1" }).toString()}`
+      ? `/x/api/download?${new URLSearchParams({ u: previewSrc, name: "preview.mp4", inline: "1" }).toString()}`
       : previewSrc;
 
   return (
@@ -518,12 +592,14 @@ function ResultCard({
               aria-label="打开原帖"
               title="打开原帖"
             >
-              <ExternalLink className="size-4" />
+              <ExternalLink aria-hidden="true" className="size-4" />
             </a>
           </div>
 
           {tweet.text ? (
-            <p className="text-pretty text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">{tweet.text}</p>
+            <p className="text-pretty text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
+              {tweet.text}
+            </p>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-secondary-ink">
@@ -553,6 +629,7 @@ function ResultCard({
                     type="button"
                     size="sm"
                     variant={i === videoIndex ? "default" : "outline"}
+                    aria-pressed={i === videoIndex}
                     onClick={() => onPickVideo(i)}
                   >
                     {item.kind === "gif" ? "GIF" : "视频"} {i + 1}
@@ -574,7 +651,7 @@ function ResultCard({
                   aria-pressed={i === qualityIndex}
                   onClick={() => onPickQuality(i)}
                   className={cn(
-                    "rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    "min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     i === qualityIndex
                       ? "border-ink-action bg-ink-action text-primary-foreground"
                       : "border-input bg-input-surface text-foreground hover:border-secondary-ink hover:bg-secondary",
@@ -599,32 +676,85 @@ function ResultCard({
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="flex flex-col gap-2.5">
             <Button
               type="button"
               size="lg"
-              className="min-h-12 w-full sm:w-auto sm:flex-1"
-              disabled={downloading}
+              className="min-h-12 w-full"
+              disabled={downloading || uploading}
               onClick={onDownload}
             >
               {downloading ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
               {downloading ? "正在保存…" : `下载 ${variant.quality}`}
             </Button>
-            <Button
-              type="button"
-              size="lg"
-              variant="outline"
-              className="min-h-12 w-full sm:w-auto"
-              onClick={onCopy}
-            >
-              {copied ? <Check /> : <Link2 />}
-              {copied ? "已复制" : "复制直链"}
-            </Button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button
+                type="button"
+                size="lg"
+                variant="secondary"
+                className="min-h-12 w-full px-3"
+                disabled={downloading || uploading}
+                onClick={onDriveUpload}
+              >
+                {uploading ? <Loader2 className="animate-spin" /> : <CloudUpload />}
+                {uploading ? "正在上传…" : "传到云盘"}
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="min-h-12 w-full px-3"
+                onClick={onCopy}
+              >
+                {copied ? <Check /> : <Link2 />}
+                {copied ? "已复制" : "复制直链"}
+              </Button>
+            </div>
           </div>
+
+          {driveResult ? (
+            <div
+              role="status"
+              className="min-w-0 space-y-2.5 rounded-xl border border-success-border bg-success-soft p-3.5 sm:p-4"
+            >
+              <div className="flex min-w-0 items-start gap-2">
+                <Check
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-success-foreground"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-sm font-semibold text-success-foreground [overflow-wrap:anywhere]">
+                    {driveResult.filename} 已传到云盘
+                  </p>
+                  <p className="text-xs leading-relaxed text-secondary-ink">
+                    Google Drive 在线预览常会停在「视频正在处理」。请用下载观看原文件。
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {driveResult.downloadUrl ? (
+                  <Button size="sm" asChild>
+                    <a href={driveResult.downloadUrl} target="_blank" rel="noreferrer">
+                      <ArrowDownToLine aria-hidden="true" />
+                      下载视频
+                    </a>
+                  </Button>
+                ) : null}
+                {driveResult.url ? (
+                  <Button size="sm" variant="outline" asChild>
+                    <a href={driveResult.url} target="_blank" rel="noreferrer">
+                      <ExternalLink aria-hidden="true" />
+                      打开云盘
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
 
           {progress != null ? (
             <div className="space-y-1.5">
-              <Progress value={progress} />
+              <Progress value={progress} aria-label="下载进度" />
               <div className="flex items-center justify-between text-xs text-secondary-ink">
                 <span>正在下载到本地…</span>
                 <span className="font-mono font-semibold tabular-nums">{progress}%</span>
@@ -641,7 +771,7 @@ function Steps() {
   const items = [
     { n: "01", text: "粘贴公开帖子链接或数字 ID" },
     { n: "02", text: "预览并选择 MP4 / GIF 清晰度" },
-    { n: "03", text: "一键下载到本机或复制直链" },
+    { n: "03", text: "一键下载到本机、传到云盘或复制直链" },
   ];
   return (
     <section

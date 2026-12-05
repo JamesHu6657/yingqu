@@ -11,7 +11,9 @@ import {
   exitCodeFor,
   normalizeBodyText,
   normalizedBodyTextHash,
+  overallSmokeTimeoutMs,
   parseSmokeArgs,
+  positiveTimeoutMs,
 } from "./browser-smoke-verdict.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,6 +36,22 @@ function viewport(overrides = {}) {
 function verdict(desktop = {}, mobile = {}) {
   return { viewports: { desktop: viewport(desktop), mobile: viewport(mobile) } };
 }
+
+test("overallSmokeTimeoutMs covers every viewport plus overhead", () => {
+  assert.equal(overallSmokeTimeoutMs({ perNavigationMs: 45_000, viewportCount: 2 }), 105_000);
+  assert.equal(
+    overallSmokeTimeoutMs({ perNavigationMs: 10_000, viewportCount: 1, overheadMs: 0 }),
+    10_000,
+  );
+});
+
+test("positiveTimeoutMs ignores zero, negative, and NaN overrides", () => {
+  assert.equal(positiveTimeoutMs("90000", 105_000), 90_000);
+  assert.equal(positiveTimeoutMs("0", 105_000), 105_000);
+  assert.equal(positiveTimeoutMs("-1", 105_000), 105_000);
+  assert.equal(positiveTimeoutMs("nope", 105_000), 105_000);
+  assert.equal(positiveTimeoutMs(undefined, 105_000), 105_000);
+});
 
 test("normalizes whitespace before hashing", () => {
   assert.equal(normalizeBodyText("  a \n\t b  "), "a b");
@@ -392,7 +410,11 @@ test("browser-smoke wires the guard and verdict helpers", () => {
     /waitUntil:\s*["']networkidle["']/,
     "Vite HMR never reaches networkidle",
   );
-  assert.match(src, /} finally \{\s*await browser\?\.close\(\);/s);
+  assert.match(src, /overallSmokeTimeoutMs/);
+  assert.match(src, /positiveTimeoutMs/);
+  assert.match(src, /BROWSER_SMOKE_OVERALL_TIMEOUT_MS/);
+  assert.match(src, /Promise\.race\(\[capture, timeout\]\)/);
+  assert.match(src, /await browser\?\.close\(\);/);
   assert.doesNotMatch(
     src.slice(src.indexOf("let browser = null")),
     /process\.exit\(/,

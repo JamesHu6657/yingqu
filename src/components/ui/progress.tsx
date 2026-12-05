@@ -8,7 +8,10 @@ function Progress({
 }: React.ComponentProps<typeof ProgressPrimitive.Root>) {
   return (
     <ProgressPrimitive.Root
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-secondary", className)}
+      className={cn(
+        "relative h-2 w-full overflow-hidden rounded-full bg-secondary ring-1 ring-inset ring-input",
+        className,
+      )}
       {...props}
     >
       <ProgressPrimitive.Indicator

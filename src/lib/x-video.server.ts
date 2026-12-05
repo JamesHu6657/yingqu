@@ -1,7 +1,9 @@
 import {
   extractTweetId,
   isAllowedMediaUrl,
+  isAllowedShortLinkTarget,
   isShortLink,
+  isTweetPageUrl,
   parseDimsFromUrl,
   qualityFromDims,
 } from "./x-url";
@@ -24,34 +26,54 @@ function jsonHeaders(): HeadersInit {
   };
 }
 
+const SHORTLINK_MAX_HOPS = 5;
+
+async function fetchRedirectLocation(
+  url: string,
+): Promise<{ finalUrl: string; location: string | null } | null> {
+  for (const method of ["HEAD", "GET"] as const) {
+    try {
+      const res = await fetch(url, {
+        method,
+        redirect: "manual",
+        headers: { "User-Agent": UA },
+        signal: AbortSignal.timeout(8000),
+      });
+      void res.body?.cancel();
+      return { finalUrl: res.url, location: res.headers.get("location") };
+    } catch {
+      /* try the next method */
+    }
+  }
+  return null;
+}
+
 async function followToTweetId(input: string): Promise<string | null> {
   const direct = extractTweetId(input);
   if (direct) return direct;
   if (!isShortLink(input)) return null;
 
-  try {
-    const url = input.includes("://") ? input.trim() : `https://${input.trim()}`;
-    const res = await fetch(url, {
-      method: "HEAD",
-      redirect: "follow",
-      headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(8000),
-    });
-    return extractTweetId(res.url);
-  } catch {
+  let current = input.includes("://") ? input.trim() : `https://${input.trim()}`;
+  for (let hop = 0; hop < SHORTLINK_MAX_HOPS; hop++) {
+    const res = await fetchRedirectLocation(current);
+    if (!res) return null;
+    const fromPage = extractTweetId(res.finalUrl);
+    if (fromPage) return fromPage;
+    if (!res.location) return null;
+    let next: URL;
     try {
-      const url = input.includes("://") ? input.trim() : `https://${input.trim()}`;
-      const res = await fetch(url, {
-        method: "GET",
-        redirect: "follow",
-        headers: { "User-Agent": UA },
-        signal: AbortSignal.timeout(8000),
-      });
-      return extractTweetId(res.url);
+      next = new URL(res.location, res.finalUrl);
     } catch {
       return null;
     }
+    // t.co links can point anywhere on the web. Never issue a request to an
+    // arbitrary redirect target — only follow hops that stay on tweet hosts.
+    if (!isAllowedShortLinkTarget(next.toString())) return null;
+    current = next.toString();
+    const id = extractTweetId(current);
+    if (id) return id;
   }
+  return null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -203,7 +225,9 @@ function authorFrom(tweet: Record<string, unknown>): TweetAuthor {
 }
 
 function tweetUrl(tweet: Record<string, unknown>, id: string, author: TweetAuthor): string {
-  return asString(tweet.url) ?? `https://x.com/${author.screenName}/status/${id}`;
+  const raw = asString(tweet.url);
+  if (raw && isTweetPageUrl(raw)) return raw;
+  return `https://x.com/${encodeURIComponent(author.screenName)}/status/${id}`;
 }
 
 async function probeSizes(videos: TweetVideo[]): Promise<void> {
