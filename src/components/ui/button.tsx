@@ -11,13 +11,13 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover active:bg-primary-active",
         secondary:
-          "border border-border bg-secondary text-secondary-foreground hover:bg-accent",
+          "border border-input bg-secondary text-secondary-foreground hover:bg-accent",
         outline:
           "border border-input bg-card text-foreground hover:bg-secondary",
         ghost:
           "bg-transparent text-secondary-ink hover:bg-secondary hover:text-foreground",
         destructive:
-          "border border-danger-border bg-danger-soft text-danger-foreground hover:bg-danger-hover",
+          "border border-destructive bg-danger-soft text-danger-foreground hover:bg-danger-hover",
       },
       size: {
         default: "h-11 px-4",

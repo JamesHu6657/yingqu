@@ -283,7 +283,10 @@ export function VideoDownloader() {
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
               <div className="relative min-w-0 flex-1">
-                <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Link2
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
                 <Input
                   id="x-url"
                   value={url}
@@ -297,6 +300,7 @@ export function VideoDownloader() {
                   spellCheck={false}
                   className="pl-10"
                   aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "x-url-error" : undefined}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0">
@@ -325,7 +329,7 @@ export function VideoDownloader() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-muted-foreground">
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary-border bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary-soft-foreground transition-colors duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10 sm:px-3 sm:py-1.5"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary bg-primary-soft px-3.5 py-2 text-xs font-semibold text-primary-soft-foreground transition-colors duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10 sm:px-3 sm:py-1.5"
                 onClick={() => {
                   setUrl(EXAMPLE_URL);
                   void resolve(EXAMPLE_URL);
@@ -338,6 +342,7 @@ export function VideoDownloader() {
 
             {error ? (
               <div
+                id="x-url-error"
                 role="alert"
                 className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger-foreground [overflow-wrap:anywhere]"
               >
@@ -382,7 +387,7 @@ export function VideoDownloader() {
           <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
               <div className="flex items-center gap-2.5">
-                <History className="size-4 text-primary" />
+                <History aria-hidden="true" className="size-4 text-primary" />
                 <h2 className="text-base font-semibold text-foreground">最近解析</h2>
                 <Badge variant="muted">{history.length} 条</Badge>
               </div>
@@ -416,7 +421,7 @@ export function VideoDownloader() {
                       />
                     ) : (
                       <span className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-secondary-ink">
-                        <Download className="size-4" />
+                        <Download aria-hidden="true" className="size-4" />
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
@@ -438,14 +443,16 @@ export function VideoDownloader() {
         ) : null}
 
         <Steps />
+      </main>
 
-        <footer className="mt-auto border-t border-border pt-6 pb-4 text-xs leading-relaxed text-muted-foreground sm:flex sm:items-center sm:justify-between">
+      <footer className="mx-auto w-full max-w-[1120px] px-4 pb-6 sm:px-6 sm:pb-9">
+        <div className="border-t border-border pt-6 pb-4 text-xs leading-relaxed text-muted-foreground sm:flex sm:items-center sm:justify-between">
           <p className="font-medium text-secondary-ink">影取 X 视频下载 · Yingqu Project</p>
           <p className="mt-1 sm:mt-0">
             仅可获取公开帖子中的视频。请尊重创作者版权，下载内容仅供个人保存，勿用于未授权传播。
           </p>
-        </footer>
-      </main>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -585,7 +592,7 @@ function ResultCard({
               aria-label="打开原帖"
               title="打开原帖"
             >
-              <ExternalLink className="size-4" />
+              <ExternalLink aria-hidden="true" className="size-4" />
             </a>
           </div>
 
@@ -706,9 +713,15 @@ function ResultCard({
           </div>
 
           {driveResult ? (
-            <div className="min-w-0 space-y-2.5 rounded-xl border border-success-border bg-success-soft p-3.5 sm:p-4">
+            <div
+              role="status"
+              className="min-w-0 space-y-2.5 rounded-xl border border-success-border bg-success-soft p-3.5 sm:p-4"
+            >
               <div className="flex min-w-0 items-start gap-2">
-                <Check className="mt-0.5 size-4 shrink-0 text-success-foreground" />
+                <Check
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-success-foreground"
+                />
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-sm font-semibold text-success-foreground [overflow-wrap:anywhere]">
                     {driveResult.filename} 已传到云盘
@@ -720,17 +733,17 @@ function ResultCard({
               </div>
               <div className="flex flex-wrap gap-2">
                 {driveResult.downloadUrl ? (
-                  <Button type="button" size="sm" asChild>
+                  <Button size="sm" asChild>
                     <a href={driveResult.downloadUrl} target="_blank" rel="noreferrer">
-                      <ArrowDownToLine />
+                      <ArrowDownToLine aria-hidden="true" />
                       下载视频
                     </a>
                   </Button>
                 ) : null}
                 {driveResult.url ? (
-                  <Button type="button" size="sm" variant="outline" asChild>
+                  <Button size="sm" variant="outline" asChild>
                     <a href={driveResult.url} target="_blank" rel="noreferrer">
-                      <ExternalLink />
+                      <ExternalLink aria-hidden="true" />
                       打开云盘
                     </a>
                   </Button>
@@ -741,7 +754,7 @@ function ResultCard({
 
           {progress != null ? (
             <div className="space-y-1.5">
-              <Progress value={progress} />
+              <Progress value={progress} aria-label="下载进度" />
               <div className="flex items-center justify-between text-xs text-secondary-ink">
                 <span>正在下载到本地…</span>
                 <span className="font-mono font-semibold tabular-nums">{progress}%</span>
