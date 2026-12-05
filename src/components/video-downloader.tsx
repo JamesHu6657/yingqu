@@ -336,18 +336,12 @@ export function VideoDownloader() {
                 清空
               </Button>
             </div>
-            <ul className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-y-0">
-              {history.map((item, idx) => (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "border-border md:border-b",
-                    idx % 2 === 0 ? "md:border-r" : "",
-                  )}
-                >
+            <ul className="divide-y divide-border">
+              {history.map((item) => (
+                <li key={item.id}>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-3.5 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-secondary sm:px-6"
+                    className="group flex w-full items-center gap-3.5 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-secondary sm:px-6"
                     onClick={() => {
                       setUrl(item.url);
                       void resolve(item.url);
@@ -372,6 +366,9 @@ export function VideoDownloader() {
                       <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
                         @{item.authorHandle}
                       </span>
+                    </span>
+                    <span className="hidden shrink-0 rounded-md border border-border bg-input-surface px-2.5 py-1 text-xs font-medium text-secondary-ink transition-colors duration-150 group-hover:border-input group-hover:bg-card group-hover:text-foreground sm:inline-flex">
+                      重新解析
                     </span>
                   </button>
                 </li>
@@ -606,14 +603,20 @@ function ResultCard({
             <Button
               type="button"
               size="lg"
-              className="flex-1"
+              className="min-h-12 w-full sm:w-auto sm:flex-1"
               disabled={downloading}
               onClick={onDownload}
             >
               {downloading ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
               {downloading ? "正在保存…" : `下载 ${variant.quality}`}
             </Button>
-            <Button type="button" size="lg" variant="outline" onClick={onCopy}>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              className="min-h-12 w-full sm:w-auto"
+              onClick={onCopy}
+            >
               {copied ? <Check /> : <Link2 />}
               {copied ? "已复制" : "复制直链"}
             </Button>
@@ -636,36 +639,25 @@ function ResultCard({
 
 function Steps() {
   const items = [
-    {
-      n: "01",
-      t: "粘贴帖子链接",
-      d: "复制 X / Twitter 公开视频或 GIF 帖子链接，也支持直接粘贴帖子数字 ID。",
-    },
-    {
-      n: "02",
-      t: "解析可用清晰度",
-      d: "自动识别视频轨与多档 MP4 分辨率，解析完成后可直接在页面内预览确认。",
-    },
-    {
-      n: "03",
-      t: "一键保存到本机",
-      d: "选中所需清晰度直接下载到设备，或复制媒体直链交由本地播放器打开。",
-    },
+    { n: "01", text: "粘贴公开帖子链接或数字 ID" },
+    { n: "02", text: "预览并选择 MP4 / GIF 清晰度" },
+    { n: "03", text: "一键下载到本机或复制直链" },
   ];
   return (
-    <section aria-label="使用步骤" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      {items.map((item) => (
-        <div
-          key={item.n}
-          className="rounded-xl border border-border bg-card p-5"
-        >
-          <p className="font-mono text-xs font-bold tracking-[0.08em] text-primary tabular-nums">
-            STEP {item.n}
-          </p>
-          <h2 className="mt-2 text-[15px] font-semibold text-foreground">{item.t}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-secondary-ink">{item.d}</p>
-        </div>
-      ))}
+    <section
+      aria-label="使用说明"
+      className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5"
+    >
+      <ol className="flex flex-col gap-1.5 text-xs text-secondary-ink md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-2 md:text-[13px]">
+        {items.map((item) => (
+          <li key={item.n} className="flex items-baseline gap-2">
+            <span className="font-mono text-xs font-bold text-primary tabular-nums">
+              {item.n}
+            </span>
+            <span>{item.text}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
